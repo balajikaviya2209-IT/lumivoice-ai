@@ -3,17 +3,20 @@
 Chat, a voice assistant with a "Hi Lumi" wake word, voice shortcuts to YouTube, Spotify, Google, Maps, calls and texts, permission-based file access, and a photo editor. The app is static files on Netlify, and a small Netlify Function relays chat to Anthropic, so your API key never reaches the phone.
 
     netlify.toml                    Netlify settings and security headers
-    netlify/functions/chat.mjs      the chat relay, answers POST /api/chat
+    netlify/Functions/chat.mjs      the chat relay, answers POST /api/chat
     package.json                    no dependencies, Node 18+
     .env.example                    settings to copy
-    public/                         the app (index.html, voice.js, files.js, apps.js, manifest.webmanifest, sw.js, icons/)
+    Public/                         the app (index.html, voice.js, files.js, apps.js, config.js, manifest.webmanifest, sw.js)
+    public/icons/                   the app icons (copied into Public/icons at build time by netlify.toml)
+
+Folder names are case-sensitive on Netlify: keep `Public`, `public/icons` and `netlify/Functions` exactly as written, or change `netlify.toml` to match.
 
 ## Put it online on Netlify
 It must be served over HTTPS (Netlify does this), or the microphone and speech features will not work.
 
 Functions do not run with Netlify's plain drag-and-drop upload, so use one of these:
 
-1. **Git (recommended):** put this folder in a GitHub repo, then in Netlify choose Add new project > Import an existing project and pick the repo. Leave the build command empty. Netlify reads `netlify.toml` for the rest.
+1. **Git (recommended):** put this folder in a GitHub repo, then in Netlify choose Add new project > Import an existing project and pick the repo. Leave the build settings as they are. Netlify reads `netlify.toml`, which copies the icons into `Public/` and publishes that folder.
 2. **CLI:** `npm i -g netlify-cli`, then `netlify login` and `netlify deploy --prod` from this folder.
 
 Then, in Netlify under Site configuration > Environment variables, add `ANTHROPIC_API_KEY` and `APP_PASSCODE` (and any other value from `.env.example`). Redeploy once after adding them.
@@ -24,8 +27,8 @@ To test on your computer: `npm i -g netlify-cli`, copy `.env.example` to `.env`,
 
 ## Keep your API credit safe
 - Set `APP_PASSCODE`. The app asks for it once on your phone and remembers it. Without it, anyone who finds your URL can spend your credit.
-- Keep the API key only in Netlify's environment variables. Never put it in `public/` or commit `.env`.
-- The function also limits each IP to `RATE_LIMIT_PER_MIN` requests a minute and the whole app to `DAILY_LIMIT` a day. On Netlify these counters live in memory and reset when the function goes idle, so they are approximate. The passcode and your Anthropic spend limit are what really protect you.
+- Keep the API key only in Netlify's environment variables. Never put it in `Public/` or commit `.env`.
+- The function also limits each IP to `RATE_LIMIT_PER_MIN` requests a minute (wrong passcode guesses count too) and the whole app to `DAILY_LIMIT` a day. On Netlify these counters live in memory and reset when the function goes idle, so they are approximate. The passcode and your Anthropic spend limit are what really protect you.
 - Set a monthly spend limit in your Anthropic console as a final backstop.
 - The function does not log what you say or what Lumi answers.
 
@@ -59,4 +62,4 @@ Limits you should know about:
 ## Settings
 `ANTHROPIC_MODEL` defaults to `claude-sonnet-5-5`. Check Anthropic's docs for current model names and change it if you want something faster or cheaper. Replies are not streamed yet, so long answers appear all at once.
 
-After changing any file in `public/`, bump `VERSION` in `public/sw.js` so installed copies update.
+After changing any file in `Public/`, bump `VERSION` in `Public/sw.js` so installed copies update.
