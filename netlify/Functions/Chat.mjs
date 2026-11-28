@@ -60,9 +60,10 @@ function validate(b) {
 
 export default async (req, context) => {
   if (req.method !== 'POST') return json(405, { error: 'method_not_allowed' }, { Allow: 'POST' });
-  if (!passOk(req)) return json(401, { error: 'unauthorized' });
   const ip = (context && context.ip) || String(req.headers.get('x-nf-client-connection-ip') || 'unknown');
+  // Rate-limit BEFORE checking the passcode, so wrong guesses count too and the passcode cannot be brute-forced.
   if (limited(ip)) return json(429, { error: 'rate_limited' });
+  if (!passOk(req)) return json(401, { error: 'unauthorized' });
   if (overDaily()) return json(429, { error: 'daily_limit' });
   const key = env('ANTHROPIC_API_KEY');
   if (!key) return json(503, { error: 'server_not_configured' });
